@@ -16,7 +16,7 @@
 #### 克隆此仓库
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/wenhaoyuan24/AgentForge.git
 ```
 
 #### 虚拟环境

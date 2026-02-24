@@ -29,7 +29,10 @@ git clone https://github.com/wenhaoyuan24/AgentForge.git
 
 ```bash
 # 激活虚拟环境
+# linux
 source .env/claudeagent/bin/activate
+# windows
+.env\claudeagent\Scripts\activate
 
 # 进入项目目录
 cd claudeagent
@@ -57,7 +60,10 @@ pip install -r requirements.txt
 
 ```bash
 # 激活虚拟环境
+# linux
 source .env/deepagent/bin/activate
+# windows
+.env\deepagent\Scripts\activate
 
 # 进入项目目录
 cd deepagent

@@ -1,0 +1,15 @@
+# Claude Agent SDK Requirements
+
+# Core dependencies
+claude-agent-sdk
+
+# UI and display
+rich
+
+# Configuration management
+pyyaml
+
+# Web server dependencies
+fastapi
+uvicorn[standard]
+websockets

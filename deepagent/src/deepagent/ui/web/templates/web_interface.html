@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep Agent - Web Interface</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1400px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            display: flex;
+            height: 90vh;
+        }
+
+        /* 侧边栏样式 */
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #34495e;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background: #34495e;
+            border-bottom: 1px solid #4a5f7f;
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+        }
+
+        .new-chat-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .new-chat-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .conversation-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .conversation-item {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            background: #34495e;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: 2px solid transparent;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+
+        .conversation-item:hover {
+            background: #3d566e;
+        }
+
+        .conversation-item.active {
+            background: #4a5f7f;
+            border-color: #667eea;
+        }
+
+        .conversation-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .conversation-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 0.95em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .conversation-time {
+            font-size: 0.75em;
+            opacity: 0.7;
+        }
+
+        .delete-btn {
+            opacity: 0;
+            background: #e74c3c;
+            border: none;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.2s, background 0.2s;
+            flex-shrink: 0;
+            margin-left: 8px;
+        }
+
+        .conversation-item:hover .delete-btn {
+            opacity: 1;
+        }
+
+        .delete-btn:hover {
+            background: #c0392b;
+        }
+
+        /* 主聊天区域 */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 25px 30px;
+            color: white;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .chat-container {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            margin-top: 8px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .message-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        .user-message .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 35px;
+            border-radius: 15px 15px 15px 0;
+            margin-left: 42px;
+            word-wrap: break-word;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            max-width: calc(100% - 42px);
+        }
+
+        .ai-message .message-content {
+            background: white;
+            color: #333;
+            padding: 15px 35px;
+            border-radius: 15px 15px 15px 0;
+            margin-left: 42px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            word-wrap: break-word;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            max-width: calc(100% - 42px);
+        }
+
+        .tool-call {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+            padding: 12px 15px;
+            margin: 10px 0 10px 42px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            word-wrap: break-word;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            max-width: calc(100% - 42px);
+            overflow-x: auto;
+        }
+
+        .tool-result {
+            background: #f1f8e9;
+            border-left: 4px solid #8bc34a;
+            padding: 12px 15px;
+            margin: 10px 0 10px 42px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #33691e;
+            word-wrap: break-word;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            max-width: calc(100% - 42px);
+            overflow-x: auto;
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 15px;
+            background: #e8eaf6;
+            border-radius: 10px;
+            color: #3f51b5;
+            font-weight: 500;
+        }
+
+        .complete-message {
+            text-align: center;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            color: #2e7d32;
+            font-weight: 600;
+        }
+
+        .error-message {
+            text-align: center;
+            padding: 15px;
+            background: #ffebee;
+            border-radius: 10px;
+            color: #c62828;
+            font-weight: 500;
+        }
+
+        .input-container {
+            padding: 25px 30px;
+            background: white;
+            border-top: 2px solid #e0e0e0;
+            display: flex;
+            gap: 15px;
+        }
+
+        #promptInput {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #promptInput:focus {
+            border-color: #667eea;
+        }
+
+        #sendButton {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        #sendButton:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        #sendButton:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .thinking-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(102, 126, 234, 0.3);
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .markdown-content {
+            line-height: 1.6;
+            word-wrap: break-word;
+            word-break: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .markdown-content code {
+            background: rgba(0, 0, 0, 0.05);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+
+        .markdown-content pre {
+            background: rgba(0, 0, 0, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .markdown-content pre code {
+            word-break: normal;
+            white-space: pre-wrap;
+        }
+
+        .user-icon {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .ai-icon {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+            color: white;
+        }
+
+        .chat-container::-webkit-scrollbar,
+        .conversation-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-container::-webkit-scrollbar-track,
+        .conversation-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        .conversation-list::-webkit-scrollbar-thumb {
+            background: #4a5f7f;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>💬 对话列表</h2>
+                <button class="new-chat-btn" id="newChatBtn">+ 新建对话</button>
+            </div>
+            <div class="conversation-list" id="conversationList">
+                <!-- 对话列表将动态加载 -->
+            </div>
+        </div>
+
+        <!-- 主聊天区域 -->
+        <div class="main-container">
+            <div class="header">
+                <h1>🤖 Deep Agent</h1>
+            </div>
+
+            <div class="chat-container" id="chatContainer">
+                <div class="status-message">
+                    <div class="thinking-spinner"></div>
+                    正在连接...
+                </div>
+            </div>
+
+            <div class="input-container">
+                <input
+                    type="text"
+                    id="promptInput"
+                    placeholder="输入你的任务或问题..."
+                    autocomplete="off"
+                    disabled
+                />
+                <button id="sendButton" disabled>发送</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let currentConversationId = null;
+        let currentStreamingMessages = {};
+
+        const chatContainer = document.getElementById('chatContainer');
+        const promptInput = document.getElementById('promptInput');
+        const sendButton = document.getElementById('sendButton');
+        const newChatBtn = document.getElementById('newChatBtn');
+        const conversationList = document.getElementById('conversationList');
+
+        // 连接 WebSocket
+        function connect() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                loadConversations();
+                // 显示欢迎信息
+                chatContainer.innerHTML = '<div class="status-message">✓ 已连接！请输入消息或选择历史对话</div>';
+                promptInput.disabled = false;
+                sendButton.disabled = false;
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                handleMessage(data);
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                showError('连接错误,请刷新页面重试');
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                promptInput.disabled = true;
+                sendButton.disabled = true;
+            };
+        }
+
+        // 加载对话列表
+        async function loadConversations() {
+            try {
+                const response = await fetch('/api/conversations');
+                const data = await response.json();
+                renderConversations(data.conversations);
+            } catch (error) {
+                console.error('Failed to load conversations:', error);
+            }
+        }
+
+        // 渲染对话列表
+        function renderConversations(conversations) {
+            conversationList.innerHTML = '';
+
+            if (conversations.length === 0) {
+                conversationList.innerHTML = '<div style="padding: 20px; text-align: center; opacity: 0.6;">暂无对话历史</div>';
+                return;
+            }
+
+            conversations.forEach(conv => {
+                const item = document.createElement('div');
+                item.className = 'conversation-item';
+                if (conv.id === currentConversationId) {
+                    item.classList.add('active');
+                }
+
+                const date = new Date(conv.updated_at);
+                const timeStr = date.toLocaleString('zh-CN', {
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'conversation-content';
+                contentDiv.onclick = () => switchConversation(conv.id);
+                contentDiv.innerHTML = `
+                    <div class="conversation-title">${escapeHtml(conv.title)}</div>
+                    <div class="conversation-time">${timeStr}</div>
+                `;
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.innerHTML = '✕';
+                deleteBtn.title = '删除对话';
+                deleteBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    if (confirm(`确定要删除对话 "${conv.title}" 吗？`)) {
+                        deleteConversation(conv.id);
+                    }
+                };
+
+                item.appendChild(contentDiv);
+                item.appendChild(deleteBtn);
+                conversationList.appendChild(item);
+            });
+        }
+
+        // 创建新对话
+        async function createNewConversation() {
+            try {
+                if (!ws || ws.readyState !== WebSocket.OPEN) {
+                    showError('WebSocket未连接');
+                    return;
+                }
+
+                ws.send(JSON.stringify({
+                    action: 'new_conversation'
+                }));
+            } catch (error) {
+                console.error('Failed to create conversation:', error);
+                showError('创建对话失败');
+            }
+        }
+
+        // 切换对话
+        function switchConversation(conversationId) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                showError('WebSocket未连接');
+                return;
+            }
+
+            currentConversationId = conversationId;
+            chatContainer.innerHTML = '<div class="status-message"><div class="thinking-spinner"></div>加载对话历史...</div>';
+
+            ws.send(JSON.stringify({
+                action: 'switch_conversation',
+                conversation_id: conversationId
+            }));
+
+            // 更新侧边栏选中状态
+            document.querySelectorAll('.conversation-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.closest('.conversation-item')?.classList.add('active');
+        }
+
+        // 删除对话
+        async function deleteConversation(conversationId) {
+            try {
+                const response = await fetch(`/api/conversations/${conversationId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    // 如果删除的是当前对话，清空聊天区域
+                    if (conversationId === currentConversationId) {
+                        currentConversationId = null;
+                        chatContainer.innerHTML = '<div class="status-message">✓ 已连接！请输入消息或选择历史对话</div>';
+                        promptInput.disabled = false;
+                        sendButton.disabled = false;
+                    }
+
+                    // 刷新对话列表
+                    loadConversations();
+                } else {
+                    showError('删除对话失败');
+                }
+            } catch (error) {
+                console.error('Failed to delete conversation:', error);
+                showError('删除对话失败');
+            }
+        }
+
+        // 处理 WebSocket 消息
+        function handleMessage(data) {
+            const type = data.type;
+
+            if (type === 'conversation_created') {
+                currentConversationId = data.conversation_id;
+                chatContainer.innerHTML = '<div class="status-message">✓ 新对话已创建,请输入消息</div>';
+                promptInput.disabled = false;
+                sendButton.disabled = false;
+                loadConversations();
+            }
+            else if (type === 'conversation_switched') {
+                currentConversationId = data.conversation_id;
+                chatContainer.innerHTML = '';
+
+                // 渲染历史消息
+                data.messages.forEach(msg => {
+                    if (msg.role === 'human') {
+                        addUserMessage(msg.content);
+                    } else if (msg.role === 'ai') {
+                        addAIMessage(msg.content, false, null);
+                    } else if (msg.role === 'tool_call') {
+                        // 解析工具调用消息格式: "Tool: {name}\nArgs: {json}"
+                        const lines = msg.content.split('\n');
+                        if (lines.length >= 2) {
+                            const toolName = lines[0].replace('Tool: ', '').trim();
+                            // 只显示工具名不为空的工具调用
+                            if (toolName && toolName !== 'unknown') {
+                                const argsStr = lines[1].replace('Args: ', '').trim();
+                                try {
+                                    const args = JSON.parse(argsStr);
+                                    addToolCall(toolName, args, false, null);
+                                } catch (e) {
+                                    console.error('Failed to parse tool_call args:', e, argsStr);
+                                    // 解析失败，只显示工具名
+                                    addToolCall(toolName, {}, false, null);
+                                }
+                            }
+                        }
+                    } else if (msg.role === 'tool_result') {
+                        // 解析工具结果消息格式: "Tool: {name}\nResult:\n{content}"
+                        const lines = msg.content.split('\n');
+                        if (lines.length >= 3) {
+                            const toolName = lines[0].replace('Tool: ', '').trim();
+                            const result = lines.slice(2).join('\n'); // 跳过 "Result:" 这一行
+                            addToolResult(toolName, result, false, null);
+                        }
+                    }
+                });
+
+                if (data.messages.length === 0) {
+                    chatContainer.innerHTML = '<div class="status-message">✓ 对话已加载,请输入消息</div>';
+                }
+
+                promptInput.disabled = false;
+                sendButton.disabled = false;
+                scrollToBottom();
+            }
+            else if (type === 'status') {
+                addStatusMessage(data.content);
+            }
+            else if (type === 'ai_message_chunk') {
+                appendAIMessageChunk(data.content, data.is_subagent, data.subagent_name);
+            }
+            else if (type === 'tool_call') {
+                // 只显示工具名不为空的工具调用
+                if (data.tool_name && data.tool_name.trim() !== 'unknown') {
+                    // 清空前一个 AI 消息框的状态,这样下一个 AI 消息会创建新框
+                    currentStreamingMessages = {};
+                    addToolCall(data.tool_name, data.args, data.is_subagent, data.subagent_name);
+                }
+            }
+            else if (type === 'tool_result') {
+                addToolResult(data.tool_name, data.content, data.is_subagent, data.subagent_name);
+                // 工具结果后也清空状态,准备下一个 AI 消息框
+                currentStreamingMessages = {};
+            }
+            else if (type === 'complete') {
+                addCompleteMessage(data.content);
+                sendButton.disabled = false;
+                loadConversations(); // 刷新对话列表
+            }
+            else if (type === 'error') {
+                showError(data.content);
+                sendButton.disabled = false;
+            }
+
+            scrollToBottom();
+        }
+
+        // UI 函数
+        function addUserMessage(content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message user-message';
+            messageDiv.innerHTML = `
+                <div class="message-header">
+                    <div class="message-icon user-icon">👤</div>
+                    <span>You</span>
+                </div>
+                <div class="message-content">${escapeHtml(content)}</div>
+            `;
+            chatContainer.appendChild(messageDiv);
+        }
+
+        function addAIMessage(content, isSubagent, subagentName) {
+            removeStatusMessages();
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ai-message';
+            messageDiv.innerHTML = `
+                <div class="message-header">
+                    <div class="message-icon ai-icon">🤖</div>
+                    <span>Agent</span>
+                </div>
+                <div class="message-content markdown-content">${marked.parse(content)}</div>
+            `;
+            chatContainer.appendChild(messageDiv);
+        }
+
+        function appendAIMessageChunk(content, isSubagent, subagentName) {
+            removeStatusMessages();
+            const nsKey = isSubagent ? `subagent_${subagentName}` : 'main';
+
+            if (!currentStreamingMessages[nsKey]) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message ai-message';
+                messageDiv.innerHTML = `
+                    <div class="message-header">
+                        <div class="message-icon ai-icon">🤖</div>
+                        <span>Agent</span>
+                    </div>
+                    <div class="message-content markdown-content"></div>
+                `;
+                chatContainer.appendChild(messageDiv);
+
+                const contentDiv = messageDiv.querySelector('.message-content');
+                currentStreamingMessages[nsKey] = {
+                    element: contentDiv,
+                    content: ''
+                };
+            }
+
+            const stream = currentStreamingMessages[nsKey];
+            stream.content += content;
+            stream.element.innerHTML = marked.parse(stream.content);
+        }
+
+        function addToolCall(toolName, args, isSubagent, subagentName) {
+            removeStatusMessages();
+            const toolDiv = document.createElement('div');
+            toolDiv.className = 'tool-call';
+
+            // 构建工具调用的HTML
+            let html = `<div style="font-weight: bold; color: #e65100; margin-bottom: 5px; word-wrap: break-word;">>> ${toolName}</div>`;
+
+            // 只有当 args 不为空时才显示参数
+            if (args && Object.keys(args).length > 0) {
+                const argsStr = JSON.stringify(args, null, 2);
+                html += `<pre style="white-space: pre-wrap; word-wrap: break-word; overflow-x: auto;">${escapeHtml(argsStr)}</pre>`;
+            }
+
+            toolDiv.innerHTML = html;
+            chatContainer.appendChild(toolDiv);
+        }
+
+        function addToolResult(toolName, content, isSubagent, subagentName) {
+            const resultDiv = document.createElement('div');
+            resultDiv.className = 'tool-result';
+            resultDiv.innerHTML = `✓ ${escapeHtml(content)}`;
+            chatContainer.appendChild(resultDiv);
+        }
+
+        function addStatusMessage(content) {
+            removeStatusMessages();
+            const statusDiv = document.createElement('div');
+            statusDiv.className = 'status-message';
+            statusDiv.setAttribute('data-status', 'true');
+            statusDiv.innerHTML = `<div class="thinking-spinner"></div>${escapeHtml(content)}`;
+            chatContainer.appendChild(statusDiv);
+        }
+
+        function removeStatusMessages() {
+            chatContainer.querySelectorAll('[data-status="true"]').forEach(msg => msg.remove());
+        }
+
+        function addCompleteMessage(content) {
+            removeStatusMessages();
+            currentStreamingMessages = {};
+            const completeDiv = document.createElement('div');
+            completeDiv.className = 'complete-message';
+            completeDiv.innerHTML = `✓ ${escapeHtml(content)}`;
+            chatContainer.appendChild(completeDiv);
+        }
+
+        function showError(content) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.innerHTML = `✗ ${escapeHtml(content)}`;
+            chatContainer.appendChild(errorDiv);
+        }
+
+        function sendMessage() {
+            const prompt = promptInput.value.trim();
+            if (!prompt || !ws || ws.readyState !== WebSocket.OPEN) {
+                return;
+            }
+
+            // 如果没有活跃对话，先创建一个
+            if (!currentConversationId) {
+                // 先保存输入内容
+                const savedPrompt = prompt;
+                promptInput.value = '';
+                sendButton.disabled = true;
+
+                // 显示创建状态
+                chatContainer.innerHTML = '<div class="status-message"><div class="thinking-spinner"></div>正在创建对话...</div>';
+
+                // 创建对话后自动发送消息
+                ws.send(JSON.stringify({
+                    action: 'new_conversation'
+                }));
+
+                // 监听对话创建完成事件，然后发送消息
+                const originalHandler = ws.onmessage;
+                ws.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'conversation_created') {
+                        // 恢复原始 handler
+                        ws.onmessage = originalHandler;
+
+                        // 处理创建事件
+                        handleMessage(data);
+
+                        // 延迟发送消息
+                        setTimeout(() => {
+                            currentStreamingMessages = {};
+                            addUserMessage(savedPrompt);
+
+                            ws.send(JSON.stringify({
+                                action: 'send_message',
+                                prompt: savedPrompt,
+                                conversation_id: currentConversationId
+                            }));
+
+                            addStatusMessage('Agent 正在思考...');
+                        }, 100);
+                    } else {
+                        originalHandler(event);
+                    }
+                };
+
+                return;
+            }
+
+            currentStreamingMessages = {};
+            addUserMessage(prompt);
+
+            ws.send(JSON.stringify({
+                action: 'send_message',
+                prompt: prompt,
+                conversation_id: currentConversationId
+            }));
+
+            promptInput.value = '';
+            sendButton.disabled = true;
+            addStatusMessage('Agent 正在思考...');
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 事件监听
+        sendButton.addEventListener('click', sendMessage);
+        promptInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        newChatBtn.addEventListener('click', createNewConversation);
+
+        // 初始化
+        connect();
+    </script>
+</body>
+</html>

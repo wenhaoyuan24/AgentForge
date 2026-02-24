@@ -1,0 +1,7 @@
+langchain_openai
+deepagents
+rich
+fastapi
+uvicorn
+websockets
+python-multipart

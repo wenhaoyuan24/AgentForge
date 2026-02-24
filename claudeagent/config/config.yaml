@@ -1,0 +1,34 @@
+# ClaudeAgent Configuration
+
+# Claude Agent SDK configuration
+model_config:
+  model: "claude-sonnet-4.5"
+  permission_mode: "default" # acceptEdits default
+
+# Agent tools configuration
+allowed_tools:
+  - "Read"
+  - "Write"
+  - "Edit"
+  - "Glob"
+  - "Grep"
+  - "Bash"
+  - "WebSearch"
+  - "WebFetch"
+
+# UI configuration
+ui:
+  display_spinner: true
+  refresh_per_second: 10
+  truncate_tool_result: 500
+  markdown_rendering: true
+
+# Storage configuration
+storage:
+  database_type: "sqlite"
+  database_path: "claudeagent/data/conversations.db"
+
+# Logging configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"

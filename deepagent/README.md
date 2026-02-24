@@ -19,9 +19,15 @@ pip install -r requirements.txt
 ```bash
 # 1. 配置 API (编辑 config/config.yaml)
 # 2. CLI 模式
+# linux
 ./run.sh -p "你的任务描述"
+# windows
+./run.bat -p "你的任务描述"
 # 3. Web 界面（推荐）
+# linux
 ./run.sh --web
+# windows
+./run.bat --web
 ```
 
 ## 项目结构

@@ -33,7 +33,10 @@ extra-index-url = [
 uv venv --python 3.11 .env/claudeagent
 
 # 激活环境
+# linux
 source .env/claudeagent/bin/activate
+# windows
+.env\claudeagent\Scripts\activate
 
 # 安装依赖
 uv pip install -r claudeagent/requirements.txt
@@ -48,7 +51,10 @@ uv pip install -r claudeagent/requirements.txt
 uv venv --python 3.11 .env/deepagent
 
 # 激活环境
+# linux
 source .env/deepagent/bin/activate
+# windows
+.env\deepagent\Scripts\activate
 
 # 安装依赖
 uv pip install -r deepagent/requirements.txt

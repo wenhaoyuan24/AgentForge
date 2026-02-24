@@ -12,9 +12,9 @@ base_url_doubao: &base_url_doubao "https://ark.cn-beijing.volces.com/api/v3"
 base_url_custom: &base_url_custom "your-base-url"
 
 model_config:
-  model: "claude-sonnet-4.5"
-  base_url: *base_url_custom
-  api_key: *api_key_custom
+  model: "doubao-seed-1-8-251228"
+  base_url: *base_url_doubao
+  api_key: *api_key_doubao
   temperature: 0.1
   extra_body: {}
 
